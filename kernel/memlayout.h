@@ -43,6 +43,9 @@
 #define KERNBASE 0x80000000L
 #define PHYSTOP (KERNBASE + 128*1024*1024)
 
+// superpage address and size
+#define SUPERPGBASE (PHYSTOP - 512 * PGSIZE * 14)
+
 // map the trampoline page to the highest address,
 // in both user and kernel space.
 #define TRAMPOLINE (MAXVA - PGSIZE)
