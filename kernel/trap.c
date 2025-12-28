@@ -77,8 +77,18 @@ usertrap(void)
     exit(-1);
 
   // give up the CPU if this is a timer interrupt.
-  if(which_dev == 2)
+  if(which_dev == 2){
+    if(p->alarmticks > 0){
+      p->ticks++;
+      if(p->ticks >= p->alarmticks && p->enalarm != 0){
+        p->ticks = 0;
+        *(p->trapframe_bk) = *(p->trapframe);
+        p->trapframe->epc = (uint64)p->handler;
+        p->enalarm = 0;
+      }
+    }
     yield();
+  }
 
   usertrapret();
 }
@@ -127,6 +137,24 @@ usertrapret(void)
   // and switches to user mode with sret.
   uint64 trampoline_userret = TRAMPOLINE + (userret - trampoline);
   ((void (*)(uint64))trampoline_userret)(satp);
+}
+
+int sigalarm(int ticks, void (*handler)())
+{
+    struct proc *p = myproc();
+    p->alarmticks = ticks;
+    p->handler = handler;
+    p->ticks = 0;
+    p->enalarm = 1;
+    return 0;
+}
+
+int sigreturn(void)
+{
+  struct proc *p = myproc();
+  *(p->trapframe) = *(p->trapframe_bk);
+  p->enalarm = 1;
+  return p->trapframe->a0;
 }
 
 // interrupts and exceptions from kernel code go here via kernelvec,
